@@ -1,0 +1,102 @@
+# Perpustakaan
+// Mahasiswa unik berdasarkan NIM
+CREATE CONSTRAINT mahasiswa_nim_unique
+FOR (m:Mahasiswa)
+REQUIRE m.nim IS UNIQUE;
+
+// Buku unik berdasarkan ISBN
+CREATE CONSTRAINT book_isbn_unique
+FOR (b:Book)
+REQUIRE b.isbn IS UNIQUE;
+
+// Penulis unik berdasarkan nama
+CREATE CONSTRAINT author_name_unique
+FOR (a:Author)
+REQUIRE a.name IS UNIQUE;
+
+// Index untuk judul buku
+CREATE INDEX book_title_index
+FOR (b:Book)
+ON (b.title);
+
+// Create Mahasiswa
+CREATE (:Mahasiswa {nim:"22031554004", name:"Selvy", jurusan:"Tata Boga"});
+CREATE (:Mahasiswa {nim:"22031554005", name:"Dian", jurusan:"Sains Data"});
+CREATE (:Mahasiswa {nim:"22031554012", name:"Susan", jurusan:"Informatika"});
+
+// Create Buku
+CREATE (:Book {isbn:"978-602-1111-01", title:"Data Science Basics", year:2020});
+CREATE (:Book {isbn:"978-602-1111-02", title:"Teknik Memasak Modern", year:2018});
+CREATE (:Book {isbn:"978-602-1111-03", title:"Machine Learning", year:2022});
+
+// Create Penulis
+CREATE (:Author {name:"Dr. Sinta"});
+CREATE (:Author {name:"Prof. Bayu"});
+CREATE (:Author {name:"Chef Aulia"});
+
+// Create Librarian
+CREATE (:Librarian {id:"L001", name:"Dewi"});
+CREATE (:Librarian {id:"L002", name:"Rudi"});
+
+// Create Kategori
+CREATE (:Category {name:"Teknologi"});
+CREATE (:Category {name:"Kuliner"});
+
+// Penulis menulis buku
+MATCH (a:Author {name:"Dr. Sinta"}), (b:Book {isbn:"978-602-1111-01"})
+CREATE (a)-[:MENULIS]->(b);
+
+MATCH (a:Author {name:"Chef Aulia"}), (b:Book {isbn:"978-602-1111-02"})
+CREATE (a)-[:MENULIS]->(b);
+
+MATCH (a:Author {name:"Prof. Bayu"}), (b:Book {isbn:"978-602-1111-03"})
+CREATE (a)-[:MENULIS]->(b);
+
+// Buku ke kategori
+MATCH (b:Book {isbn:"978-602-1111-01"}), (c:Category {name:"Teknologi"})
+CREATE (b)-[:BAGIAN_DARI]->(c);
+
+MATCH (b:Book {isbn:"978-602-1111-02"}), (c:Category {name:"Kuliner"})
+CREATE (b)-[:BAGIAN_DARI]->(c);
+
+MATCH (b:Book {isbn:"978-602-1111-03"}), (c:Category {name:"Teknologi"})
+CREATE (b)-[:BAGIAN_DARI]->(c);
+
+// Transaksi peminjaman
+MATCH (m:Mahasiswa {nim:"22031554005"}), (b:Book {isbn:"978-602-1111-01"}), (l:Librarian {id:"L001"})
+CREATE (m)-[:MEMINJAM {tanggal:date("2025-09-28")}]->(b),
+       (l)-[:MELAYANI {tanggal:date("2025-09-28")}]->(m);
+
+MATCH (m:Mahasiswa {nim:"22031554004"}), (b:Book {isbn:"978-602-1111-02"}), (l:Librarian {id:"L002"})
+CREATE (m)-[:MEMINJAM {tanggal:date("2025-09-28")}]->(b),
+       (l)-[:MELAYANI {tanggal:date("2025-09-28")}]->(m);
+
+MATCH (m:Mahasiswa {nim:"22031554012"}), (b:Book {isbn:"978-602-1111-03"}), (l:Librarian {id:"L001"})
+CREATE (m)-[:MEMINJAM {tanggal:date("2025-09-28")}]->(b),
+       (l)-[:MELAYANI {tanggal:date("2025-09-28")}]->(m);
+
+// Laporan Perpustakaan Kampus
+
+// Daftar mahasiswa yang meminjam buku
+MATCH (m:Mahasiswa)-[:MEMINJAM]->(b:Book)
+RETURN m.nama AS Mahasiswa, m.jurusan AS Jurusan, b.title AS Buku;
+
+// Daftar buku dan kategorinya
+MATCH (b:Book)-[:BAGIAN_DARI]->(c:Category)
+RETURN b.title AS Buku, c.name AS Kategori;
+
+// Daftar pustakawan yang melayani mahasiswa
+MATCH (l:Librarian)-[:MELAYANI]->(m:Mahasiswa)
+RETURN l.name AS Pustakawan, m.nama AS Mahasiswa, m.jurusan AS Jurusan;
+
+// Daftar buku dan penulisnya
+MATCH (a:Author)-[:MENULIS]->(b:Book)
+RETURN b.title AS Buku, a.name AS Penulis;
+
+// Laporan lengkap peminjaman
+MATCH (m:Mahasiswa)-[:MEMINJAM]->(b:Book)<-[:MENULIS]-(a:Author),
+      (b)-[:BAGIAN_DARI]->(c:Category),
+      (m)<-[:MELAYANI]-(l:Librarian)
+RETURN m.nama AS Mahasiswa, m.jurusan AS Jurusan, 
+       b.title AS Buku, a.name AS Penulis, 
+       c.name AS Kategori, l.name AS Pustakawan;
